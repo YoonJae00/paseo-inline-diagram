@@ -1,0 +1,9 @@
+{
+  "id": "inline-diagram",
+  "name": "Inline diagram",
+  "description": "Render ```diagram-html blocks in assistant replies as inline HTML/SVG pictures, right where they appear in the text",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}
