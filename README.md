@@ -1,7 +1,7 @@
 # inline-diagram
 
 Paseo 채팅에서 에이전트가 쓴 ` ```diagram-html ` 코드 블록을 **그 자리에서** HTML/SVG 그림으로 보여주는 Paseo 플러그인입니다.
-그림 앞뒤의 설명·질문·코드는 평소처럼 마크다운 채팅으로 이어집니다.
+그림 앞뒤의 설명·질문·코드는 평소처럼 마크다운 채팅으로 이어집니다. 데스크톱·웹은 HTML 그대로, iOS·Android는 데몬이 렌더링한 PNG로 보여줍니다.
 
 ![다크 테마 예시](docs/img/chat-dark.png)
 
@@ -32,6 +32,16 @@ Paseo에서 소크라테스 튜터 스킬로 시험 공부를 하면서 `merge`�
 |---|---|
 | ![dark](docs/img/chat-dark.png) | ![light](docs/img/chat-light.png) |
 
+## 모바일 (iOS / Android)
+
+모바일 앱은 React Native라서 HTML을 직접 그릴 수 없습니다. 그래서 모바일에서는 **데몬이 같은 HTML을 헤드리스 Chromium으로 PNG로 렌더링해서** 이미지로 보냅니다. 색은 폰의 현재 테마 색을, 너비는 채팅 칸의 실제 너비를 그대로 씁니다.
+
+![모바일 예시 (서버 렌더러가 360px 너비로 그린 결과)](docs/img/mobile.png)
+
+- 그림을 탭하면 크게 볼 수 있습니다. 확대 화면에서는 가로·세로로 스크롤할 수 있고, iOS에서는 핀치 줌도 됩니다.
+- 내용이 채팅 칸보다 넓으면(넓은 표, 고정 너비 SVG) 전체를 줄여서 보여 주고, "탭하면 크게 볼 수 있어요"를 표시합니다.
+- 같은 그림·테마·너비 조합은 데몬 메모리(최대 200개)와 앱 쿼리 캐시에 저장되므로 다시 그리지 않습니다.
+
 ## 동작 방식
 
 ```
@@ -46,6 +56,7 @@ Paseo에서 소크라테스 튜터 스킬로 시험 공부를 하면서 `merge`�
 | 타임라인 트랜스포머 | `index.client.tsx`, `shared/diagram.ts` | `assistant_message`를 ` ```diagram-html ` 블록 기준으로 텍스트/그림 조각으로 나눕니다. 블록이 없는 답변은 건드리지 않습니다. 스트리밍 중 아직 닫히지 않은 블록은 "그림 그리는 중…"으로 표시합니다. |
 | 렌더러 | `client/renderers.tsx` | 텍스트 조각은 Paseo `Markdown`으로, 그림 조각은 `DiagramFrame`으로 그립니다. |
 | 그림 프레임 | `client/web.ts` | `sandbox="allow-scripts"` iframe(opaque origin)에 HTML을 넣고, 내용 높이를 `postMessage`로 받아 iframe 높이를 맞춥니다. 표 기본 테두리와 폰트, 테마 CSS 변수를 주입합니다. |
+| PNG 렌더러 (모바일) | `server/render.ts`, `client/native-image.tsx` | `diagram.render` RPC를 받으면 데몬이 Chromium을 `--remote-debugging-pipe`로 띄워 Chrome DevTools Protocol로 직접 조종합니다(npm 의존성 없음). 페이지 하나를 재사용해 한 번에 하나씩 그리고, 내용 크기를 재서 2배 해상도 PNG로 캡처합니다. 외부 네트워크 요청은 모두 막습니다. 5분 동안 요청이 없으면 Chromium을 끕니다. |
 | 시스템 프롬프트 | `index.server.ts`, `server/prompt.ts` | `agent.open.before` 훅이 모든 에이전트에게 블록 사용 규칙을 붙입니다. 그림이 필요할 때만 쓰고, 답 전체를 한 블록에 넣지 말라는 내용입니다. |
 
 ## 에이전트가 쓰는 형식
@@ -105,7 +116,8 @@ npm run typecheck && paseo plugin reload inline-diagram
 
 ## 제한과 주의점
 
-- **데스크톱·웹 앱 전용**입니다. iOS/Android 앱에서는 그림 대신 "(그림은 데스크톱·웹 앱에서 보입니다)"라는 안내가 나옵니다. 모바일 화면은 아직 직접 확인하지 않았습니다.
+- 모바일 그림은 **데몬 머신에 Chrome/Chromium이 있어야** 그려집니다. 다음 순서로 찾습니다: 환경변수 `INLINE_DIAGRAM_CHROME` → `~/.cache/ms-playwright`의 chromium-headless-shell / chromium → macOS Chrome·Chromium 앱 → `/usr/bin/google-chrome`, `chromium`, `/snap/bin/chromium`. 하나도 없으면 그림 자리에 오류 문구가 나옵니다. 처음 그릴 때 Chromium이 켜지는 데 약 0.3초가 걸리고, 그 뒤로는 그림 하나에 약 0.05~0.1초가 걸립니다.
+- 모바일 그림은 정지 이미지입니다. 블록 안의 `<script>`나 hover 같은 상호작용은 데스크톱·웹에서만 동작합니다.
 - 사용 규칙은 **모든 에이전트**의 시스템 프롬프트에 붙습니다(백그라운드 에이전트와 기록 조회는 제외). 그림이 필요할 때만 쓰도록 적었지만, 코딩 작업 세션에도 같은 규칙이 들어갑니다.
 - 블록 HTML은 sandbox iframe에서 실행되므로 Paseo 화면이나 저장소에 접근할 수 없습니다.
 - 채팅 검색(Ctrl/Cmd+F)은 그림 안의 글자를 찾지 못합니다.
@@ -113,11 +125,11 @@ npm run typecheck && paseo plugin reload inline-diagram
 
 ## README 스크린샷 다시 만들기
 
-`docs/demo/`의 HTML을 헤드리스 Chromium으로 캡처한 것입니다. 실제 Paseo 화면이 아니라, 같은 HTML을 Paseo와 비슷한 다크/라이트 색으로 그린 데모입니다.
+`docs/demo/`의 HTML을 헤드리스 Chromium으로 캡처한 것입니다. 실제 Paseo 화면이 아니라, 같은 HTML을 Paseo와 비슷한 다크/라이트 색으로 그린 데모입니다. `mobile.html` 안의 그림은 실제 서버 렌더러(`server/render.ts`)가 360px 너비로 만든 PNG입니다.
 
 ```bash
 cd docs
-for spec in "chat-dark 820 800" "chat-light 820 800" "before-after 1160 350"; do
+for spec in "chat-dark 820 800" "chat-light 820 800" "before-after 1160 350" "mobile 430 370"; do
   set -- $spec
   chromium --headless --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
     --window-size=$2,$3 --screenshot=$PWD/img/$1.png file://$PWD/demo/$1.html
@@ -127,4 +139,5 @@ done
 ## 요구 사항
 
 - Paseo `>= 0.18.2` (데몬과 앱 모두)
+- 모바일 그림용: 데몬 머신의 Chrome 또는 Chromium (예: `npx playwright install chromium-headless-shell`)
 - `@getpaseo/plugin` 0.18.2
