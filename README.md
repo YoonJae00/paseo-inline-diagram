@@ -15,6 +15,12 @@ Paseo에서 소크라테스 튜터 스킬로 시험 공부를 하면서 `merge`�
 
 원한 것은 **"도식만 그림으로, 나머지는 자연스러운 채팅으로"**였습니다. 이 플러그인은 그렇게 동작합니다.
 
+## 답변이 써지는 동안
+
+에이전트 답변은 한 글자씩 스트리밍됩니다. ` ```diagram-html ` 블록이 아직 닫히지 않은 동안에는 그 자리에 **"그림 그리는 중…"**이 보이고, 닫히는 순간 그림으로 바뀝니다. 그 뒤 문장은 그림 아래에 이어서 써집니다. 반쯤 쓴 HTML이 깨진 채로 보이는 일은 없습니다.
+
+![스트리밍 중 "그림 그리는 중…" → 그림 → 이어지는 글](docs/img/streaming.gif)
+
 ## 전후 비교
 
 같은 답변이 플러그인이 없을 때와 있을 때 어떻게 보이는지 비교한 화면입니다.
@@ -157,6 +163,16 @@ for spec in "chat-dark 820 800" "chat-light 820 800" "before-after 1160 350" "mo
   chromium --headless --no-sandbox --hide-scrollbars --force-device-scale-factor=2 \
     --window-size=$2,$3 --screenshot=$PWD/img/$1.png file://$PWD/demo/$1.html
 done
+```
+
+스트리밍 GIF(`docs/img/streaming.gif`)는 `docs/demo/streaming.html`을 단계별로 캡처해서 만듭니다.
+
+```bash
+cd docs/demo && mkdir -p /tmp/frames
+CHROME=/path/to/chrome npx -p playwright-core node capture-streaming.cjs /tmp/frames
+ffmpeg -y -framerate 8 -i /tmp/frames/f%03d.png \
+  -vf "tpad=stop_mode=clone:stop_duration=2.5,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none" \
+  -loop 0 ../img/streaming.gif
 ```
 
 ## 요구 사항

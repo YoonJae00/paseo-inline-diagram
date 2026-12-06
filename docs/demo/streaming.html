@@ -1,0 +1,29 @@
+<!doctype html><html class="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--muted);border-top-color:transparent;border-radius:50%;vertical-align:-3px;margin-right:8px}
+.pending{color:var(--muted);margin:10px 0}
+.caret{display:inline-block;width:8px;height:16px;background:var(--accent);vertical-align:-2px;margin-left:2px}
+.bubble{background:var(--surface);border-radius:14px;padding:8px 14px;margin:0 0 14px auto;width:fit-content}
+</style></head><body><div class="chat" style="min-height:400px"><div class="bubble">merge 그림으로 알려줘</div><div id="out"></div></div>
+<script>
+const P1 = "결과 행은 화살표 하나가 한 행이 돼요. 학생표 L과 성적표 R을 id로 짝지어 볼게요.";
+const P2 = "화살표가 3개니까 기본값(inner) 결과도 3행이에요. 민수와 id=4는 짝이 없어서 빠져요.";
+const SVG = "<svg viewBox=\"0 0 620 210\" style=\"width:100%;max-width:620px;font-size:14px\"><defs><marker id=\"ah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M0,0 L10,5 L0,10 z\" fill=\"var(--accent)\"/></marker></defs><text x=\"70\" y=\"18\" fill=\"var(--muted)\" text-anchor=\"middle\">L (\uc67c\ucabd)</text><text x=\"470\" y=\"18\" fill=\"var(--muted)\" text-anchor=\"middle\">R (\uc624\ub978\ucabd)</text><g fill=\"var(--fg)\"><rect x=\"20\" y=\"28\" width=\"100\" height=\"28\" fill=\"var(--surface)\" stroke=\"var(--border)\"/><text x=\"45\" y=\"47\">id</text><text x=\"80\" y=\"47\">name</text><rect x=\"20\" y=\"56\" width=\"100\" height=\"28\" fill=\"none\" stroke=\"var(--border)\"/><text x=\"45\" y=\"75\">1</text><text x=\"80\" y=\"75\">\ucca0\uc218</text><rect x=\"20\" y=\"84\" width=\"100\" height=\"28\" fill=\"none\" stroke=\"var(--border)\"/><text x=\"45\" y=\"103\">2</text><text x=\"80\" y=\"103\">\uc601\ud76c</text><rect x=\"20\" y=\"112\" width=\"100\" height=\"28\" fill=\"var(--surface2)\" stroke=\"var(--border)\"/><text x=\"45\" y=\"131\">3</text><text x=\"80\" y=\"131\">\ubbfc\uc218</text><rect x=\"420\" y=\"28\" width=\"100\" height=\"28\" fill=\"var(--surface)\" stroke=\"var(--border)\"/><text x=\"440\" y=\"47\">id</text><text x=\"472\" y=\"47\">score</text><rect x=\"420\" y=\"56\" width=\"100\" height=\"28\" fill=\"none\" stroke=\"var(--border)\"/><text x=\"440\" y=\"75\">1</text><text x=\"480\" y=\"75\">90</text><rect x=\"420\" y=\"84\" width=\"100\" height=\"28\" fill=\"none\" stroke=\"var(--border)\"/><text x=\"440\" y=\"103\">1</text><text x=\"480\" y=\"103\">80</text><rect x=\"420\" y=\"112\" width=\"100\" height=\"28\" fill=\"none\" stroke=\"var(--border)\"/><text x=\"440\" y=\"131\">2</text><text x=\"480\" y=\"131\">85</text><rect x=\"420\" y=\"140\" width=\"100\" height=\"28\" fill=\"var(--surface2)\" stroke=\"var(--border)\"/><text x=\"440\" y=\"159\">4</text><text x=\"480\" y=\"159\">70</text></g><g stroke=\"var(--accent)\" stroke-width=\"2\" fill=\"none\" marker-end=\"url(#ah)\"><path d=\"M120,70 L418,70\"/><path d=\"M120,70 C260,70 280,98 418,98\"/><path d=\"M120,98 C260,98 280,126 418,126\"/></g><text x=\"270\" y=\"60\" fill=\"var(--accent)\" text-anchor=\"middle\" font-size=\"12\">id=1 \u2192 R\uc5d0 2\uac1c\ub77c\uc11c \ucca0\uc218\uac00 2\ubc88 \uc9dd\uc9c0\uc5b4\uc9d0</text><text x=\"130\" y=\"131\" fill=\"var(--bad)\">\u2717 \uc9dd \uc5c6\uc74c</text><text x=\"530\" y=\"159\" fill=\"var(--bad)\">\u2717 \uc9dd \uc5c6\uc74c</text><text x=\"310\" y=\"198\" fill=\"var(--muted)\" text-anchor=\"middle\">\ud654\uc0b4\ud45c 1\uac1c = \uacb0\uacfc 1\ud589 \u2192 inner \uacb0\uacfc\ub294 3\ud589</text></svg>";
+const S1 = Math.ceil(P1.length/4), SPIN = 10, S2 = Math.ceil(P2.length/4);
+function render(step){
+  let h="";
+  const n1=Math.min(P1.length, step*4);
+  h+="<p>"+P1.slice(0,n1)+(n1<P1.length?'<span class="caret"></span>':"")+"</p>";
+  if(step>S1){
+    const k=step-S1;
+    if(k<=SPIN){ h+='<div class="pending"><span class="spin" style="transform:rotate('+(k*45)+'deg)"></span>그림 그리는 중…</div>'; }
+    else {
+      h+='<div class="fig">'+SVG+'</div>';
+      const n2=Math.min(P2.length,(k-SPIN)*4);
+      h+="<p>"+P2.slice(0,n2)+(n2<P2.length?'<span class="caret"></span>':"")+"</p>";
+    }
+  }
+  document.getElementById("out").innerHTML=h;
+}
+window.TOTAL = S1+SPIN+S2+1; window.render = render; render(0);
+</script></body></html>
